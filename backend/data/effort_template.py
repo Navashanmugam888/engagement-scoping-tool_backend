@@ -24,18 +24,16 @@ EFFORT_ESTIMATION_TEMPLATE = {
             "Resource Allocation": 2,
             "RAID Log": 1,
             "Project Plan": 4,
-            "Plan Status Meetings and SteerCo Meeting Schedule": 2
+            "Plan Status Meetings and SteerCo Meeting Schedule": 2,
         }
     },
-    
     "Creating and Managing EPM Cloud Infrastructure": {
         "total": 6,
         "tasks": {
             "Creating and Setting up Oracle EPM Cloud instances": 2,
-            "Prelim FCC User Provisioning": 4
+            "Prelim FCC User Provisioning": 4,
         }
     },
-    
     "Requirement Gathering, Read back and Client Sign-off": {
         "total": 32,
         "tasks": {
@@ -46,10 +44,9 @@ EFFORT_ESTIMATION_TEMPLATE = {
             "Sample Reports": 2,
             "Dimension Details": 4,
             "Develop Requirement Treaceability Matrix": 4,
-            "Formal RTM Signoff": 2
+            "Formal RTM Signoff": 2,
         }
     },
-    
     "Design": {
         "total": 26,
         "tasks": {
@@ -57,10 +54,9 @@ EFFORT_ESTIMATION_TEMPLATE = {
             "Key Design Decision Document": 8,
             "Internal Peer Review": 4,
             "Design and KDD Reviews": 4,
-            "Design Approval from Client": 2
+            "Design Approval from Client": 2,
         }
     },
-    
     "Build and Configure FCC": {
         "total": 88,
         "tasks": {
@@ -79,10 +75,9 @@ EFFORT_ESTIMATION_TEMPLATE = {
             "Multi-GAAP": 2,
             "Custom Dimensions": 4,
             "Alternate Hierarchies in Custom Dimensions": 4,
-            "Additional Alias Tables": 1
+            "Additional Alias Tables": 1,
         }
     },
-    
     "Setup Application Features": {
         "total": 79.5,
         "tasks": {
@@ -100,46 +95,41 @@ EFFORT_ESTIMATION_TEMPLATE = {
             "Approval Process": 8,
             "Historic Overrides": 4,
             "Task Manager": 8,
-            "Audit": 1
+            "Audit": 1,
         }
     },
-    
     "Application Customization": {
         "total": 8,
         "tasks": {
-            "Data Forms": 4,  # Test data: details=5
-            "Dashboards": 4  # Test data: in_scope=NO
+            "Data Forms": 4,
+            "Dashboards": 4,
         }
     },
-    
     "Calculations": {
         "total": 15,
         "tasks": {
             "Business Rules": 8,
             "Member Formula": 1,
             "Ratios": 4,
-            "Custom KPIs": 2
+            "Custom KPIs": 2,
         }
     },
-    
     "Security": {
         "total": 4,
         "tasks": {
             "Secured Dimensions": 2,
-            "Number of Users": 2
+            "Number of Users": 2,
         }
     },
-    
     "Historical Data": {
         "total": 60,
         "tasks": {
-            "Historical Data Validation": 0,  # Calculated field in Excel
-            "Data Validation for Account Alt Hierarchies": 20,  # Test data: details=0
-            "Data Validation for Entity Alt Hierarchies": 20,  # Test data: details=0
-            "Historical Journal Conversion": 20  # Test data: details=0
+            "Historical Data Validation": 0,
+            "Data Validation for Account Alt Hierarchies": 20,
+            "Data Validation for Entity Alt Hierarchies": 20,
+            "Historical Journal Conversion": 20,
         }
     },
-    
     "Integrations": {
         "total": 80,
         "tasks": {
@@ -147,33 +137,30 @@ EFFORT_ESTIMATION_TEMPLATE = {
             "Direct Connect Integrations": 16,
             "Outbound Integrations": 16,
             "Pipeline": 16,
-            "Custom Scripting": 16
+            "Custom Scripting": 16,
         }
     },
-    
     "Reporting": {
         "total": 40,
         "tasks": {
             "Management Reports": 8,
             "Consolidation Reports": 4,
             "Consolidation Journal Reports": 4,
-            "Intercompany Reports": 8,  # Test data: details=1
+            "Intercompany Reports": 8,
             "Task Manager Reports": 4,
             "Enterprise Journal Reports": 4,
-            "Smart View Reports": 8
+            "Smart View Reports": 8,
         }
     },
-    
     "Automations": {
         "total": 52,
         "tasks": {
             "Automated Data loads": 16,
             "Automated Consolidations": 8,
             "Backup and Archival": 12,
-            "Metadata Import": 16
+            "Metadata Import": 16,
         }
     },
-    
     "Testing/Training": {
         "total": 152,
         "tasks": {
@@ -181,35 +168,40 @@ EFFORT_ESTIMATION_TEMPLATE = {
             "UAT": 40,
             "SIT": 16,
             "Parallel Testing": 40,
-            "User Training": 16
+            "User Training": 16,
         }
     },
-    
     "Transition": {
         "total": 80,
         "tasks": {
             "Go Live": 40,
-            "Hypercare": 40
+            "Hypercare": 40,
         }
     },
-    
     "Documentations": {
         "total": 24,
         "tasks": {
             "RTM": 8,
             "Design Document": 8,
-            "System Configuration Document": 8
+            "System Configuration Document": 8,
         }
     },
-    
     "Change Management": {
         "total": 32,
         "tasks": {
             "Admin Desktop Procedures": 16,
-            "End user Desktop Procedures": 16
+            "End user Desktop Procedures": 16,
         }
-    }
+    },
 }
+
+
+
+
+
+
+
+
 
 
 # Category mappings for easier grouping

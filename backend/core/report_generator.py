@@ -4,23 +4,19 @@ Report Generator - Creates SOW Report with Scope, Timings, and KDD Items
 This generates a professional report document based on scoping results.
 """
 
-from openpyxl import load_workbook
-from backend.config import EXCEL_FILE
 import json
 from datetime import datetime, timedelta
 from docx import Document
 from docx.shared import Inches, Pt, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH
+from backend.data.excel_templates import KDD_DEFINITIONS, KDD_CONDITIONAL_MAPPINGS
 
 
 class SOWReportGenerator:
     """Generate Statement of Work report with Scope, Timings, and KDD Items"""
     
     def __init__(self):
-        """Initialize report generator with Excel data"""
-        self.wb = load_workbook(EXCEL_FILE, data_only=True)
-        self.ws_scope = self.wb['Scope Definition']
-        
+        """Initialize report generator"""
         # Tier definitions
         self.tier_ranges = {
             'Tier 1 - Jumpstart': {'min': 0, 'max': 60},

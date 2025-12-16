@@ -245,6 +245,8 @@ def submit_scoping():
     {
         "userEmail": "user@example.com",
         "userName": "John Doe",
+        "clientName": "ABC Corp",
+        "projectName": "FCCS Implementation",
         "scopingData": { "item-id": { "value": "YES/NO", "count": 123 } },
         "selectedRoles": ["PM USA", "PM India"],
         "comments": "Optional comments",
@@ -257,6 +259,8 @@ def submit_scoping():
         # Extract data
         user_email = data.get('userEmail')
         user_name = data.get('userName')
+        client_name = data.get('clientName', 'N/A')
+        project_name = data.get('projectName', 'N/A')
         scoping_data = data.get('scopingData', {})
         selected_roles = data.get('selectedRoles', [])
         comments = data.get('comments', '')
@@ -344,6 +348,8 @@ def submit_scoping():
             'submission_id': submission_id,
             'user_email': user_email,
             'user_name': user_name,
+            'client_name': client_name,
+            'project_name': project_name,
             'submitted_at': submitted_at,
             'comments': comments,
             'status': 'COMPLETED',
@@ -375,6 +381,10 @@ def submit_scoping():
             print("Warning: Failed to save result to user file")
         
         # Return response
+        # Get the correct total_months from effort_estimation.summary
+        effort_summary = effort_result.get('summary', {})
+        correct_total_months = effort_summary.get('total_months', 0)
+        
         return jsonify({
             'success': True,
             'submission_id': submission_id,
@@ -384,8 +394,13 @@ def submit_scoping():
                 'weightage': scope_result.get('total_weightage', 0),
                 'total_hours': fte_result.get('total_hours', 0),
                 'total_days': round(fte_result.get('total_days', 0), 2),
-                'total_months': round(fte_result.get('total_months', 0), 2),
-                'status': 'COMPLETED'
+                'total_months': round(correct_total_months, 2),
+                'status': 'COMPLETED',
+                'effort_summary': {
+                    'total_time_hours': effort_summary.get('total_time_hours', 0),
+                    'total_days': round(effort_summary.get('total_days', 0), 2),
+                    'total_months': round(correct_total_months, 2)
+                }
             },
             'files': {
                 'json_report': json_report_path,
@@ -427,15 +442,27 @@ def get_scoping_history():
         # Format results for frontend
         submissions = []
         for result in results:
+            calc_result = result.get('calculation_result', {})
+            effort_est = calc_result.get('effort_estimation', {})
+            effort_summary = effort_est.get('summary', {})
+            
+            # Get duration (months) from the same place as detail view uses
+            duration_months = effort_summary.get('total_months', 0)
+            
             submissions.append({
                 'id': result.get('submission_id'),
                 'user_name': result.get('user_name'),
+                'client_name': result.get('client_name', 'N/A'),
+                'project_name': result.get('project_name', 'N/A'),
                 'submitted_at': result.get('submitted_at'),
                 'status': result.get('status', 'COMPLETED'),
-                'tier': result.get('calculation_result', {}).get('tier', 'N/A'),
-                'total_hours': result.get('calculation_result', {}).get('total_hours', 0),
-                'total_days': result.get('calculation_result', {}).get('total_days', 0),
-                'comments': result.get('comments', '')
+                'tier': calc_result.get('tier', 'N/A'),
+                'total_weightage': calc_result.get('total_weightage', 0),
+                'total_hours': calc_result.get('total_hours', 0),
+                'total_days': calc_result.get('total_days', 0),
+                'total_months': duration_months,  # Use the correct duration value
+                'comments': result.get('comments', ''),
+                'calculation_result': calc_result  # Include full calc_result for backward compatibility
             })
         
         return jsonify({
@@ -576,6 +603,7 @@ def download_report(submission_id):
             possible_filenames = [
                 f'scoping_result_{submission_id}.docx',  # Current naming
                 f'scoping_report_{submission_id}.docx',  # Alternative naming
+                # Also try looking for files with similar patterns
             ]
             
             word_report_file = None
@@ -587,6 +615,19 @@ def download_report(submission_id):
                     print(f"Found file: {word_report_file}")
                     break
             
+            # If still not found, list all .docx files and try to match
+            if not word_report_file and OUTPUT_DIR.exists():
+                print(f"File not found in expected locations, checking all .docx files...")
+                all_docx = list(OUTPUT_DIR.glob('*.docx'))
+                print(f"Available .docx files: {[f.name for f in all_docx]}")
+                
+                # Try to find a file that contains the submission ID
+                for docx_file in all_docx:
+                    if submission_id in docx_file.name:
+                        word_report_file = docx_file
+                        print(f"Found matching file: {word_report_file}")
+                        break
+            
             if not word_report_file:
                 print(f"File not found, checking directory contents...")
                 print(f"Output directory: {OUTPUT_DIR}")
@@ -595,7 +636,7 @@ def download_report(submission_id):
                 
                 return jsonify({
                     'success': False,
-                    'error': f'Report file not found. Please regenerate the report by submitting the scoping data again.'
+                    'error': f'Report file not found. The report may not have been generated. Please try submitting the scoping data again.'
                 }), 404
         else:
             word_report_file = Path(word_report_path)
@@ -603,7 +644,7 @@ def download_report(submission_id):
         if not word_report_file.exists():
             return jsonify({
                 'success': False,
-                'error': f'Report file not found at: {word_report_file}'
+                'error': f'Report file not found at: {word_report_file}. Please regenerate by resubmitting your scoping data.'
             }), 404
         
         print(f"Sending file: {word_report_file}")

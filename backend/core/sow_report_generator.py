@@ -7,8 +7,6 @@ Generates Statement of Work (SOW) reports with:
 3. Key Design Decisions (KDD)
 """
 
-from openpyxl import load_workbook
-from backend.config import EXCEL_FILE, OUTPUT_DIR
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -19,15 +17,16 @@ try:
 except ImportError:
     raise ImportError("python-docx is required. Install with: pip install python-docx")
 
+from backend.config import OUTPUT_DIR
+from backend.data.excel_templates import KDD_DEFINITIONS, KDD_CONDITIONAL_MAPPINGS
+
 
 class SOWReportGenerator:
     """Generate professional SOW report as Word document"""
     
     def __init__(self):
         """Initialize report generator"""
-        self.wb = load_workbook(EXCEL_FILE, data_only=True)
-        self.ws_scope = self.wb['Scope Definition']
-        self.ws_def = self.wb['Definitions']
+        pass  # No Excel loading needed anymore
     
     def get_scope_details(self, scope_inputs_dict):
         """Extract scope details from user input (scope_inputs_dict)
@@ -53,12 +52,12 @@ class SOWReportGenerator:
         }
         return details
     
-    def get_applicable_kdds(self):
+    def get_applicable_kdds(self, scope_metrics: list):
         """
-        Get KDD items based on Scope Definition cell values
+        Get KDD items based on scope definition values
         
         Returns list of (kdd_id, kdd_text) tuples
-        First 4 are always included, rest are conditional
+        First 4 are always included, rest are conditional based on scope metrics
         """
         # First 4 KDD items - Always included
         default_kdds = [
@@ -68,35 +67,18 @@ class SOWReportGenerator:
             ('KDD04', 'Reports and Data Form Configuration'),
         ]
         
-        # Conditional KDD items - Based on scope definition values
-        # Mapping of scope cell to (kdd_number, KDD definition row)
-        conditional_kdd_mappings = [
-            ('E26', 5, 138),   # KDD05 - Ownership Management
-            ('E31', 6, 139),   # KDD06 - Cash Flow
-            ('E23', 7, 140),   # KDD07 - Journal Process
-            ('F59', 8, 141),   # KDD08 - Integrations
-            ('F53', 9, 142),   # KDD09 - Historical Data Source and Validations
-            ('F75', 10, 143),  # KDD10 - Automations
-            ('E34', 11, 144),  # KDD11 - Approval Process
-            ('E36', 12, 145),  # KDD12 - Task Manager
-            ('E32', 13, 146),  # KDD13 - Supplemental Data Collection
-            ('E33', 14, 147),  # KDD14 - Enterprise Journals
-            ('F49', 15, 148),  # KDD15 - Application Security
-            ('E37', 16, 149),  # KDD16 - Audit
-        ]
+        kdd_items = list(default_kdds)
         
-        kdd_items = list(default_kdds)  # Start with default 4 items
+        # Create a lookup dict of metric name -> in_scope flag from scope_metrics
+        scope_dict = {m['name']: m['in_scope_flag'] for m in scope_metrics}
         
-        for scope_cell, kdd_num, def_row in conditional_kdd_mappings:
-            # Get scope value
-            scope_val = self.ws_scope[scope_cell].value
-            
-            if scope_val and scope_val > 0:
-                # Get KDD text from Definitions
-                kdd_text = self.ws_def.cell(def_row, 2).value
+        # Check conditional KDD mappings from template
+        for scope_metric_name, kdd_key, _ in KDD_CONDITIONAL_MAPPINGS:
+            # Check if this metric is in scope (in_scope_flag = 1)
+            if scope_dict.get(scope_metric_name, 0) > 0:
+                kdd_text = KDD_DEFINITIONS.get(kdd_key, '')
                 if kdd_text:
-                    kdd_id = f"KDD{kdd_num:02d}"
-                    kdd_items.append((kdd_id, str(kdd_text).strip()))
+                    kdd_items.append((kdd_key, kdd_text))
         
         return kdd_items
     
@@ -123,6 +105,7 @@ class SOWReportGenerator:
         weightage = scope_result['total_weightage']
         tier_name = scope_result['tier_name']
         tier_range = scope_result['tier_range']
+        scope_metrics = scope_result.get('metrics', [])
         
         # Calculate dates
         start_date = datetime.now()
@@ -346,7 +329,7 @@ class SOWReportGenerator:
         )
         
         # Get KDD items
-        kdd_items = self.get_applicable_kdds()
+        kdd_items = self.get_applicable_kdds(scope_metrics)
         
         if kdd_items:
             for kdd_id, kdd_text in kdd_items:

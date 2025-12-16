@@ -15,19 +15,17 @@ Where:
 
 from pathlib import Path
 import sys
-import pandas as pd
-from openpyxl import load_workbook
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from backend.config import EXCEL_FILE
+from backend.data.excel_templates import APP_TIERS_ROLES, APP_TIERS_DATA
 
 
 class FTEEffortsCalculator:
     """Calculate role-based FTE effort allocation"""
     
     def __init__(self):
-        """Load tier definitions and role allocation data from App Tiers Definition sheet"""
+        """Load tier definitions and role allocation data from template"""
         self.tiers_data = {}  # Dict with row_index -> {hours, roles: {role -> allocation}}
         self.roles = []
         self.tier_hours = {}
@@ -36,84 +34,21 @@ class FTEEffortsCalculator:
         self._load_app_tiers_data()
     
     def _load_app_tiers_data(self):
-        """Load tier and role allocation data from App Tiers Definition sheet"""
-        wb = load_workbook(EXCEL_FILE, data_only=True)
-        ws = wb['App Tiers Definition']
+        """Load tier and role allocation data from template (previously from Excel App Tiers Definition sheet)"""
+        # Use hardcoded roles from template
+        self.roles = APP_TIERS_ROLES.copy()
         
-        # Structure:
-        # Row 4 has location (USA/India), Row 5 has role name
-        # This creates full role names like "PM USA", "PM India", "Architect USA", etc.
-        # Column I = Hours (rows 6-22)
-        # Columns J onwards = Role data (rows 6-22)
-        # Row 24 contains SUMPRODUCT formulas (totals)
-        
-        # Load role names from rows 4-5, starting from column J (column 10)
-        col_index = 10  # J is column 10
-        while True:
-            location_cell = ws.cell(row=4, column=col_index)
-            role_cell = ws.cell(row=5, column=col_index)
-            
-            if not role_cell.value:
-                break
-            
-            # Create full role name: "Role Location"
-            role_name = str(role_cell.value).strip()
-            location = str(location_cell.value).strip() if location_cell.value else ""
-            
-            if location:
-                full_role_name = f"{role_name} {location}"
-            else:
-                full_role_name = role_name
-            
-            self.roles.append(full_role_name)
-            col_index += 1
-        
-        # Load tier/category data for all 17 rows (rows 6-22)
-        # These include both tier definitions (6-10) and category rows (11-22)
-        for row_idx, row in enumerate(range(6, 23)):  # Rows 6-22 (17 rows)
-            hours = ws.cell(row=row, column=9).value  # Column I = Hours
-            
-            if hours is not None:
-                # Initialize tier data
-                if row_idx not in self.tiers_data:
-                    self.tiers_data[row_idx] = {
-                        'hours': hours,
-                        'row': row,
-                        'roles': {}
-                    }
-                
-                # Load role allocation percentages for this tier/category
-                col_index = 10  # J is column 10
-                for role in self.roles:
-                    allocation = ws.cell(row=row, column=col_index).value
-                    if allocation is not None:
-                        # Convert to float if it's a percentage string
-                        if isinstance(allocation, str) and '%' in allocation:
-                            allocation = float(allocation.strip('%')) / 100
-                        self.tiers_data[row_idx]['roles'][role] = float(allocation) if allocation else 0
-                    col_index += 1
+        # Load tier/category data from template
+        # Note: Hours are NOT stored in template - they come dynamically from effort_estimation
+        for tier_info in APP_TIERS_DATA:
+            row_idx = tier_info['row_index']
+            self.tiers_data[row_idx] = {
+                'category': tier_info['category'],
+                'roles': tier_info['roles'].copy()
+            }
         
         print(f"Loaded {len(self.roles)} roles: {self.roles}")
         print(f"Loaded {len(self.tiers_data)} tier/category rows (6-22)")
-    
-    def _load_category_mapping(self):
-        """Load the mapping from categories to tier rows using the Hours formulas"""
-        wb = load_workbook(EXCEL_FILE, data_only=False)
-        ws = wb['App Tiers Definition']
-        
-        # Extract effort estimation references from Hours column formulas
-        # I6 = 'Effort Estimation'!G5, I7 = 'Effort Estimation'!G14, etc.
-        # Parse these to identify which category each row represents
-        
-        for row in range(6, 23):
-            formula = ws[f'I{row}'].value
-            if formula and formula.startswith("='Effort Estimation'!"):
-                # Extract cell reference like G5
-                cell_ref = formula.split('!')[-1].strip("'")
-                # Now we need to find which category has this cell
-                # For now, use row - 6 as tier index (0-16)
-                tier_idx = row - 6
-                self.category_tier_mapping[tier_idx] = cell_ref
     
     def calculate_role_fte_from_effort(self, effort_estimation: dict, selected_roles: list = None) -> dict:
         """
@@ -125,7 +60,7 @@ class FTEEffortsCalculator:
         
         Excel Formula Pattern: =SUMPRODUCT($I6:$I22, J6:J22)
         Where:
-        - I6:I22 = Hours (17 rows, includes tier template + categories)
+        - I6:I22 = Hours from effort_estimation (17 rows, one for each category)
         - J6:J22 = Role allocation percentage for that row
         
         Args:
@@ -152,10 +87,17 @@ class FTEEffortsCalculator:
                     continue
                 
                 tier_data = self.tiers_data[row_idx]
+                category_name = tier_data['category']
                 
-                # Hours for this row from App Tiers Definition (column I)
-                # This value is read from the App Tiers sheet and may reference Effort Estimation
-                hours_value = tier_data['hours']
+                # Get hours for this category from effort_estimation
+                # effort_estimation structure: {'Project Initiation and Planning': {'final_estimate': 18, ...}, ...}
+                hours_value = 0.0
+                if category_name in effort_estimation:
+                    effort_entry = effort_estimation[category_name]
+                    if isinstance(effort_entry, dict) and 'final_estimate' in effort_entry:
+                        hours_value = effort_entry['final_estimate']
+                    elif isinstance(effort_entry, (int, float)):
+                        hours_value = effort_entry
                 
                 # Get role allocation percentage for this row
                 role_allocation = tier_data['roles'].get(role, 0.0)
@@ -167,24 +109,20 @@ class FTEEffortsCalculator:
         
         return role_fte
     
-    def get_role_allocation_matrix(self) -> pd.DataFrame:
+    def get_role_allocation_matrix(self) -> dict:
         """
-        Get the complete role allocation matrix as DataFrame
+        Get the complete role allocation matrix for all tiers/categories
         
         Returns:
-            DataFrame with tiers as rows and roles as columns
+            dict with category_name -> {role -> allocation_percentage} mapping
         """
-        data = []
-        for tier_name in sorted(self.tiers_data.keys()):
-            tier_data = self.tiers_data[tier_name]
-            row = {'Tier': tier_name, 'Hours': tier_data['hours']}
-            
-            for role in self.roles:
-                row[role] = tier_data['roles'].get(role, 0)
-            
-            data.append(row)
+        allocation_matrix = {}
+        for row_idx in sorted(self.tiers_data.keys()):
+            tier_data = self.tiers_data[row_idx]
+            category_name = tier_data['category']
+            allocation_matrix[category_name] = tier_data['roles'].copy()
         
-        return pd.DataFrame(data)
+        return allocation_matrix
     
     def generate_fte_summary(self, effort_estimation: dict, selected_roles: list = None) -> dict:
         """

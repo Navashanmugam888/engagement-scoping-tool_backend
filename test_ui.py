@@ -5,6 +5,7 @@ Allows manual testing of scope inputs and generates reports
 
 from backend.scoping_engine import ScopingEngine
 from backend.config import AVAILABLE_ROLES
+from datetime import datetime
 import json
 
 
@@ -414,8 +415,12 @@ def main():
     print_header("PROCESSING")
     print("\n⏳ Running scoping engine...")
     
+    # Generate unique filename with timestamp
+    timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+    report_filename = f'manual_test_report_{timestamp}.json'
+    
     engine = ScopingEngine()
-    report = engine.run_complete_workflow(user_input, 'manual_test_report.json')
+    report = engine.run_complete_workflow(user_input, report_filename)
     
     print("✓ Processing complete!")
     
@@ -423,7 +428,7 @@ def main():
     display_results(report)
     
     print_header("REPORT SAVED")
-    print("\n✓ Full report saved to: output/manual_test_report.json")
+    print(f"\n✓ Full report saved to: output/{report_filename}")
     print("\nYou can review the complete JSON report for detailed breakdown.")
     print("\n" + "="*80 + "\n")
 
