@@ -204,6 +204,15 @@ EFFORT_ESTIMATION_TEMPLATE = {
 
 
 
+
+
+
+
+
+
+
+
+
 # Category mappings for easier grouping
 EFFORT_CATEGORIES = {
     "planning": ["Project Initiation and Planning"],

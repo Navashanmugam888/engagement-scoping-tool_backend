@@ -36,6 +36,15 @@ TIER_THRESHOLDS = [
 
 
 
+
+
+
+
+
+
+
+
+
 # TIERS dict for backward compatibility (derived from TIER_THRESHOLDS)
 TIERS = {
     i+1: {"name": tier["tier"], "range": (tier["minWeightage"], tier["maxWeightage"])}
@@ -58,6 +67,15 @@ AVAILABLE_ROLES = [
     "Reporting Lead India",
     "Security Lead India",
 ]
+
+
+
+
+
+
+
+
+
 
 
 
